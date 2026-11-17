@@ -72,11 +72,11 @@ export default function Home() {
 // SPA - Single Page Application
   return (
     <div >
-      <ul className="bg-red-600 text-white flex gap-4 py-3 px-6 font-semibold flex-wrap">
+      <ul className="bg-sky-500 text-white flex gap-4 py-3 px-6 font-semibold flex-wrap">
         {regioes.map((item)=>(
           <li 
             key={'reg_'+item.id}
-            className="cursor-pointer capitalize hover:text-yellow-300 transition-all duration-300"
+            className="cursor-pointer capitalize hover:text-red-700 transition-all duration-300"
             onClick={() => setRegiao(item.id)}
           >
             {item.nome}

@@ -29,11 +29,11 @@ export default function FavoritosPage() {
 
     return (
         <div>
-            <ul className="bg-red-600 text-white flex gap-4 py-3 px-6 font-semibold flex-wrap">
+            <ul className="bg-sky-500 text-white flex gap-4 py-3 px-6 font-semibold flex-wrap">
                 <li>
                     <Link href="/">Início</Link>
                 </li>
-                <li className="text-yellow-300">
+                <li className="underline">
                     <Link href="/favoritos">Favoritos</Link>
                 </li>
                 <li>
