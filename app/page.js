@@ -1,5 +1,6 @@
 'use client'
 import CardPokemon from "@/components/CardPokemon";
+import Usuario from "@/components/Usuario";
 import { useEffect, useState } from "react";
 import Link from 'next/link'
 import { useRouter } from "next/navigation";
@@ -10,6 +11,9 @@ export default function Home() {
   let [regioes, setRegioes] = useState([])
 
   let [pokemons, setPokemons] = useState([])
+
+  let [pagina, setPagina] = useState(1)
+  let [totalPaginas, setTotalPaginas] = useState(1)
 
   let [favoritos, setFavoritos] = useState([])
 
@@ -29,22 +33,33 @@ export default function Home() {
 
   useEffect(()=>{
     async function getFavoritos(){
-      let resposta = await fetch ("/api/favoritos")
+      let token = localStorage.getItem("token")
+      if (!token) return
+
+      let resposta = await fetch ("/api/favoritos", { headers: { Authorization: "Bearer " + token } })
+      if (resposta.status == 401) return
+
       let dados = await resposta.json()
       setFavoritos(dados.favoritos.map((item) => item.numero))
     }
     getFavoritos()
   },[])
 
-  // chama toda vez que variavel região é alterada
+  // chama toda vez que variavel região ou a página é alterada
   useEffect(()=>{
     async function getPokemons(){
-      let resposta = await fetch (`https://pokemon.danielpimentel.com.br/v1/pokemon/geracao/${regiao}/151/1`)
+      let resposta = await fetch (`/api/pokemon?geracao=${regiao}&pagina=${pagina}`)
       let dados = await resposta.json()
       setPokemons(dados.pokemon)
+      setTotalPaginas(dados.totalPaginas)
     }
     getPokemons()
-  }, [regiao])
+  }, [regiao, pagina])
+
+  function trocarRegiao(id) {
+    setRegiao(id)
+    setPagina(1)
+  }
 
 
   function onRemove(numeroPokemon){
@@ -54,11 +69,19 @@ export default function Home() {
   }
 
   async function onFavoritar(pokemon){
+    let token = localStorage.getItem("token")
+    if (!token) {
+      router.push("/login")
+      return
+    }
+
+    let headers = { Authorization: "Bearer " + token }
+
     if (favoritos.includes(pokemon.numero)) {
-      await fetch("/api/favoritos", { method: "DELETE", body: JSON.stringify(pokemon) })
+      await fetch("/api/favoritos", { method: "DELETE", headers, body: JSON.stringify(pokemon) })
       setFavoritos(favoritos.filter( numero => numero != pokemon.numero))
     } else {
-      await fetch("/api/favoritos", { method: "POST", body: JSON.stringify(pokemon) })
+      await fetch("/api/favoritos", { method: "POST", headers, body: JSON.stringify(pokemon) })
       setFavoritos([...favoritos, pokemon.numero])
     }
   }
@@ -77,7 +100,7 @@ export default function Home() {
           <li 
             key={'reg_'+item.id}
             className="cursor-pointer capitalize hover:text-red-700 transition-all duration-300"
-            onClick={() => setRegiao(item.id)}
+            onClick={() => trocarRegiao(item.id)}
           >
             {item.nome}
           </li>
@@ -88,6 +111,7 @@ export default function Home() {
         <li>
           <Link href="/sobre">Sobre</Link>
         </li>
+        <Usuario />
       </ul>
 
       <div className="mt-6">
@@ -102,6 +126,22 @@ export default function Home() {
               favorito={favoritos.includes(item.numero)} onFavoritar={onFavoritar}
             />
           ))}
+        </div>
+
+        <div className="flex gap-4 justify-center items-center pb-10">
+          {pagina > 1 && (
+            <button className="bg-sky-500 text-white py-1 px-4 rounded-2xl cursor-pointer" onClick={() => setPagina(pagina - 1)}>
+              Anterior
+            </button>
+          )}
+
+          <span>Página {pagina} de {totalPaginas}</span>
+
+          {pagina < totalPaginas && (
+            <button className="bg-sky-500 text-white py-1 px-4 rounded-2xl cursor-pointer" onClick={() => setPagina(pagina + 1)}>
+              Próximo
+            </button>
+          )}
         </div>
       </div>
     </div>

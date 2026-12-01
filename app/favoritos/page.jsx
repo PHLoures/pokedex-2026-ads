@@ -1,5 +1,6 @@
 'use client'
 import CardPokemon from "@/components/CardPokemon";
+import Usuario from "@/components/Usuario";
 import { useEffect, useState } from "react";
 import Link from 'next/link'
 import { useRouter } from "next/navigation";
@@ -11,15 +12,30 @@ export default function FavoritosPage() {
 
     useEffect(()=>{
         async function getFavoritos(){
-            let resposta = await fetch ("/api/favoritos")
+            let token = localStorage.getItem("token")
+            if (!token) {
+                router.push("/login")
+                return
+            }
+
+            let resposta = await fetch ("/api/favoritos", { headers: { Authorization: "Bearer " + token } })
+
+            if (resposta.status == 401) {
+                localStorage.removeItem("token")
+                localStorage.removeItem("nome")
+                router.push("/login")
+                return
+            }
+
             let dados = await resposta.json()
             setFavoritos(dados.favoritos)
         }
         getFavoritos()
-    },[])
+    },[router])
 
     async function onDesfavoritar(pokemon){
-        await fetch("/api/favoritos", { method: "DELETE", body: JSON.stringify(pokemon) })
+        let token = localStorage.getItem("token")
+        await fetch("/api/favoritos", { method: "DELETE", headers: { Authorization: "Bearer " + token }, body: JSON.stringify(pokemon) })
         setFavoritos(favoritos.filter( item => item.numero != pokemon.numero))
     }
 
@@ -39,6 +55,7 @@ export default function FavoritosPage() {
                 <li>
                     <Link href="/sobre">Sobre</Link>
                 </li>
+                <Usuario />
             </ul>
 
             <div className="mt-6">
